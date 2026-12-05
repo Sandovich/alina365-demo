@@ -868,8 +868,9 @@ return {home,compare,profileIntro,head,route,portraits};
   ];
   const stages = ["Мечтаю", "Готовлюсь", "Отдыхаю", "Вернулся"];
   const goto = (s, v = "") => {
-    location.hash = s + (v ? "/" + v : "");
-    if (location.hash === "#" + s + (v ? "/" + v : "")) render();
+    const target="#"+s+(v?"/"+v:"");
+    if(location.hash===target)render();
+    else location.hash=target;
   };
   function poster(d, label, action) {
     return `<button class="poster" data-do="${action}"><img src="${pictures[d.image]}" alt=""><span class="corner">${icon("arrow-up-right")}</span><span class="inline">${icon("map-pin")}${label}</span><strong>${d.name}</strong></button>`;
