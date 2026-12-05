@@ -32,5 +32,6 @@ function seal(name,buf){
  const geometry={};for(const sel of ['.orb.hero','.ai-prompt','.composer','.nav'])geometry[sel]=await page.locator(sel).first().boundingBox();
  result.variants[id]={detail,geometry};seal(id+'.png',await page.screenshot());await page.close();
  }
+ for(const v of Object.values(result.variants)){if(JSON.stringify(v.geometry)!==JSON.stringify(result.variants.inter.geometry))throw Error('Layout mismatch between font variants')}
  seal('fonts.json',Buffer.from(JSON.stringify(result,null,2)));await browser.close();
 })().catch(err=>{console.error(err.message);process.exit(1)});
