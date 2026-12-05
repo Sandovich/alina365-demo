@@ -27,9 +27,9 @@ function seal(name,buf){
  const root=(await c.send('DOM.getDocument')).root.nodeId;const detail={};
  for(const sel of ['.ai-header .title','.ai-hero h1','.ai-prompt .grow','#chat-input']){
  const {nodeId}=await c.send('DOM.querySelector',{nodeId:root,selector:sel});
- detail[sel]={fonts:(await c.send('CSS.getPlatformFontsForNode',{nodeId})).fonts,css:await page.locator(sel).first.evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.fontWeight,s.lineHeight,s.letterSpacing]})};
+ detail[sel]={fonts:(await c.send('CSS.getPlatformFontsForNode',{nodeId})).fonts,css:await page.locator(sel).first().evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.fontWeight,s.lineHeight,s.letterSpacing]})};
  }
- const geometry={};for(const sel of ['.orb.hero','.ai-prompt','.composer','.nav'])geometry[sel]=await page.locator(sel).first.boundingBox();
+ const geometry={};for(const sel of ['.orb.hero','.ai-prompt','.composer','.nav'])geometry[sel]=await page.locator(sel).first().boundingBox();
  result.variants[id]={detail,geometry};seal(id+'.png',await page.screenshot());await page.close();
  }
  seal('fonts.json',Buffer.from(JSON.stringify(result,null,2)));await browser.close();
