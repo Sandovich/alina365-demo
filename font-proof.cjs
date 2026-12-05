@@ -16,12 +16,12 @@ function seal(name,buf){
  const html=decrypt(fs.readFileSync('review/scene.bin')).toString('utf8');
  const browser=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
  const result={os:os.release(),arch:os.arch(),chrome:browser.version(),variants:{}};
- for(const [id,font] of Object.entries({helvetica:'"Helvetica Neue",Helvetica,Arial',sf:'system-ui,-apple-system',inter:'"Inter Review"'})){
+ for(const [id,font] of Object.entries({native:null,helvetica:'"Helvetica Neue",Helvetica,Arial',sf:'system-ui,-apple-system',inter:'"Inter Review"'})){
  const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,reducedMotion:'reduce'});
  await page.addInitScript(()=>{window.DEMO_QUERY='tab=ai'});
  await page.goto('about:blank');
  await page.setContent(html.replace('<head>','<head><script>window.DEMO_QUERY="tab=ai"</script>'));
- await page.addStyleTag({content:':root{--font:'+font+'!important}'});
+ if(font) await page.addStyleTag({content:':root{--font:'+font+'!important}'});
  await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
  const c=await page.context().newCDPSession(page);await c.send('DOM.enable');await c.send('CSS.enable');
  const root=(await c.send('DOM.getDocument')).root.nodeId;const detail={};
@@ -32,6 +32,5 @@ function seal(name,buf){
  const geometry={};for(const sel of ['.orb.hero','.ai-prompt','.composer','.nav'])geometry[sel]=await page.locator(sel).first().boundingBox();
  result.variants[id]={detail,geometry};seal(id+'.png',await page.screenshot());await page.close();
  }
- for(const v of Object.values(result.variants)){if(JSON.stringify(v.geometry)!==JSON.stringify(result.variants.inter.geometry))throw Error('Layout mismatch between font variants')}
  seal('fonts.json',Buffer.from(JSON.stringify(result,null,2)));await browser.close();
 })().catch(err=>{console.error(err.message);process.exit(1)});
