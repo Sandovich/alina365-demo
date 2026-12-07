@@ -1,0 +1,71 @@
+name: Native iOS simulator review
+on:
+  push:
+    branches: [review/quiet-blue-ios-simulator]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Open isolated fixture
+        env:
+          FIXTURE_KEY: ${{ secrets.ALINA_QUIET_NATIVE }}
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"; "$RUNNER_TEMP/venv/bin/pip" install cryptography --quiet; export PATH="$RUNNER_TEMP/venv/bin:$PATH"; echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          python - <<'PY'
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          import os,base64,zipfile,io,pathlib
+          b=pathlib.Path("quiet-fixture.bin").read_bytes()
+          zipfile.ZipFile(io.BytesIO(AESGCM(base64.b64decode(os.environ["FIXTURE_KEY"])).decrypt(b[:12],b[12:],None))).extractall("fixture")
+          PY
+      - name: Boot iPhone simulator
+        run: |
+          DEVICE=$(xcrun simctl list -j devices available | python -c "import json,sys; print(next(x['udid'] for k,v in sorted(json.load(sys.stdin)['devices'].items(),reverse=True) if 'iOS' in k for x in v if 'iPhone' in x['name']))")
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          curl -fsSL --retry 3 https://github.com/expo/expo-go-releases/releases/download/Expo-Go-54.0.7/Expo-Go-54.0.7.tar.gz -o "$RUNNER_TEMP/go.tgz"
+          mkdir "$RUNNER_TEMP/expo-go"; tar xzf "$RUNNER_TEMP/go.tgz" -C "$RUNNER_TEMP/expo-go"
+          xcrun simctl install "$DEVICE" "$(find "$RUNNER_TEMP/expo-go" -name '*.app' | head -1)"
+      - name: Start source fixture
+        working-directory: fixture
+        run: |
+          npm ci --include=dev --legacy-peer-deps --no-audit --no-fund
+          CI=1 EXPO_NO_TELEMETRY=1 nohup npx expo start --go --localhost --port 8081 > "$RUNNER_TEMP/metro.log" 2>&1 &
+          for n in {1..100}; do if curl -sf http://127.0.0.1:8081/status; then break; fi; sleep 2; done
+          xcrun simctl openurl "$DEVICE" exp://127.0.0.1:8081
+      - name: Exercise native screens
+        run: |
+          curl -fsSL --retry 2 https://get.maestro.mobile.dev | bash
+          "$HOME/.maestro/bin/maestro" --device "$DEVICE" test sim-flow.yaml --test-output-dir "$RUNNER_TEMP/maestro"
+      - name: Seal screen captures
+        if: always()
+        env:
+          FIXTURE_KEY: ${{ secrets.ALINA_QUIET_NATIVE }}
+        run: |
+          xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/final.png" || true
+          python - <<'PY'
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          import os,base64,pathlib,zipfile,io
+          r=pathlib.Path(os.environ["RUNNER_TEMP"]);buf=io.BytesIO()
+          with zipfile.ZipFile(buf,"w") as z:
+            for p in [r/"final.png",r/"metro.log",*pathlib.Path(".").glob("native-*.png"),*(r/"maestro").rglob("*.png")]:
+              if p.is_file(): z.write(p,p.name)
+          iv=os.urandom(12);pathlib.Path("sim-proof.bin").write_bytes(iv+AESGCM(base64.b64decode(os.environ["FIXTURE_KEY"])).encrypt(iv,buf.getvalue(),None))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sim-proof
+          path: sim-proof.bin
+          retention-days: 2

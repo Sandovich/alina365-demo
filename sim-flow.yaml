@@ -1,0 +1,32 @@
+appId: host.exp.Exponent
+---
+- openLink: exp://127.0.0.1:8081
+- tapOn:
+    text: "Open"
+    optional: true
+- tapOn:
+    text: "Continue"
+    optional: true
+- tapOn:
+    text: "Got it"
+    optional: true
+- extendedWaitUntil:
+    visible: "Куда вам хочется?"
+    timeout: 180000
+- takeScreenshot: native-start
+- tapOn:
+    text: ".*осенью к морю.*|Осенью к морю"
+- extendedWaitUntil:
+    visible: ".*тихого берега.*|.*Пхукет у моря.*"
+    timeout: 20000
+- takeScreenshot: native-recommendations
+- tapOn: ".*Пхукет у моря.*"
+- extendedWaitUntil:
+    visible: "Перелёт до Пхукета"
+    timeout: 15000
+- takeScreenshot: native-detail
+- tapOn: "Диалог|Назад в диалог"
+- tapOn: "Сменить тему"
+- takeScreenshot: native-dark
+- tapOn: "Голосовой режим|Голос"
+- takeScreenshot: native-voice
