@@ -1,7 +1,6 @@
-name: Android native UI review
+﻿name: Android native UI review
 on:
-  push:
-    branches: [review/quiet-blue-android-ui]
+  workflow_dispatch: {}
 permissions:
   contents: read
 jobs:
@@ -68,3 +67,4 @@ jobs:
           name: android-ui
           path: android-ui.bin
           retention-days: 2
+
