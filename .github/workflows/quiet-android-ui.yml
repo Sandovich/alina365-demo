@@ -1,0 +1,70 @@
+name: Android native UI review
+on:
+  push:
+    branches: [review/quiet-blue-android-ui]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Open isolated fixture
+        env:
+          FIXTURE_KEY: ${{ secrets.ALINA_QUIET_NATIVE }}
+        run: |
+          python -m pip install cryptography --quiet
+          python - <<'PY'
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          import os,base64,zipfile,io,pathlib
+          b=pathlib.Path("quiet-fixture.bin").read_bytes()
+          zipfile.ZipFile(io.BytesIO(AESGCM(base64.b64decode(os.environ["FIXTURE_KEY"])).decrypt(b[:12],b[12:],None))).extractall("fixture")
+          PY
+      - name: Prepare Expo Go and Metro
+        working-directory: fixture
+        run: |
+          npm ci --include=dev --legacy-peer-deps --no-fund --no-audit
+          curl -fLsS --retry 3 https://github.com/expo/expo-go-releases/releases/download/Expo-Go-54.0.8/Expo-Go-54.0.8.apk -o "$RUNNER_TEMP/expo-go.apk"
+          CI=1 EXPO_NO_TELEMETRY=1 nohup npx expo start --go --localhost --port 8081 > "$RUNNER_TEMP/metro.log" 2>&1 &
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install "$RUNNER_TEMP/expo-go.apk"
+            python android-ui.py
+      - name: Seal emulator screenshots
+        if: always()
+        env:
+          FIXTURE_KEY: ${{ secrets.ALINA_QUIET_NATIVE }}
+        run: |
+          python - <<'PY'
+          import pathlib,zipfile,io,base64,os
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          b=io.BytesIO()
+          with zipfile.ZipFile(b,'w') as z:
+            for p in [*pathlib.Path('captures').glob('*'),pathlib.Path(os.environ['RUNNER_TEMP'])/'metro.log']:
+              if p.is_file(): z.write(p,p.name)
+          iv=os.urandom(12);pathlib.Path('android-ui.bin').write_bytes(iv+AESGCM(base64.b64decode(os.environ['FIXTURE_KEY'])).encrypt(iv,b.getvalue(),None))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-ui
+          path: android-ui.bin
+          retention-days: 2
