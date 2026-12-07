@@ -1,4 +1,4 @@
-name: Native iOS simulator review
+﻿name: Native iOS simulator review
 on:
   push:
     branches: [review/quiet-blue-ios-simulator]
@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
@@ -69,3 +69,4 @@ jobs:
           name: sim-proof
           path: sim-proof.bin
           retention-days: 2
+
