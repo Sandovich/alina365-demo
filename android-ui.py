@@ -24,14 +24,23 @@ def snap(name):
  except Exception:pass
 cmd('shell','wm','size','1080x2340');cmd('shell','wm','density','440');cmd('reverse','tcp:8081','tcp:8081')
 cmd('shell','am','start','-a','android.intent.action.VIEW','-d','exp://127.0.0.1:8081','host.exp.exponent')
-for n in range(45):
+def clear_tools(xml):
+ if 'This is the developer menu' in xml or 'Got it' in xml:
+  tap(['Continue','Got it'],3);return True
+ if 'Reload' in xml and ('Go Home' in xml or 'Developer Menu' in xml or 'Toggle' in xml):
+  cmd('shell','input','keyevent','4');time.sleep(1);return True
+ return False
+for n in range(70):
  try:
-  root=tree();s=ET.tostring(root,encoding='unicode')
-  if 'Куда вам хочется' in s:break
-  if any(k in s for k in ['Got it','Continue','Allow']):tap(['Got it','Continue','While using','Allow'],2)
- except Exception: pass
- time.sleep(3)
-snap('android-start')
-assert tap(['Осенью к морю','Хочу осенью к морю'],30),'start';snap('android-recommendations')
+  s=ET.tostring(tree(),encoding='unicode')
+  if clear_tools(s):continue
+  if '???? ??? ???????' in s:
+   snap('android-start');tap(['?????? ? ????','???? ?????? ? ????'],3)
+  s=ET.tostring(tree(),encoding='unicode')
+  if clear_tools(s):continue
+  if '??????? ??????' in s:break
+ except Exception:pass
+ time.sleep(2)
+snap('android-recommendations')
 assert tap(['Открыть Пхукет','Пхукет у моря'],20),'recommendations';snap('android-detail')
 assert tap(['Действия с поездкой'],20),'detail';snap('android-sheet');tap(['Готово','Закрыть'],10);tap(['Назад в диалог','Диалог'],10);tap(['Сменить тему'],10);snap('android-dark');assert tap(['Голосовой режим','Голос'],15);snap('android-voice')
