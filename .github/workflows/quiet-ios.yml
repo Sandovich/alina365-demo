@@ -1,7 +1,6 @@
 ﻿name: Native iOS simulator review
 on:
-  push:
-    branches: [review/quiet-blue-ios-simulator]
+  workflow_dispatch: {}
 permissions:
   contents: read
 jobs:
@@ -69,6 +68,7 @@ jobs:
           name: sim-proof
           path: sim-proof.bin
           retention-days: 2
+
 
 
 
