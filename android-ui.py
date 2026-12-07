@@ -34,11 +34,11 @@ for n in range(70):
  try:
   s=ET.tostring(tree(),encoding='unicode')
   if clear_tools(s):continue
-  if '???? ??? ???????' in s:
-   snap('android-start');tap(['?????? ? ????','???? ?????? ? ????'],3)
+  if 'Куда вам хочется' in s:
+   snap('android-start');tap(['Осенью к морю','Хочу осенью к морю'],3)
   s=ET.tostring(tree(),encoding='unicode')
   if clear_tools(s):continue
-  if '??????? ??????' in s:break
+  if 'Открыть Пхукет' in s:break
  except Exception:pass
  time.sleep(2)
 snap('android-recommendations')
