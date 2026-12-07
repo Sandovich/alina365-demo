@@ -1,7 +1,6 @@
-name: Build native review
+﻿name: Build native review
 on:
-  push:
-    branches: [review/quiet-blue-native-experiment]
+  workflow_dispatch: {}
 permissions:
   contents: read
 jobs:
@@ -54,3 +53,4 @@ jobs:
           name: android-review
           path: android-review.bin
           retention-days: 2
+
